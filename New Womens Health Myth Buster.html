@@ -1,0 +1,381 @@
+<!-- Chosen Palette: Warm Neutrals with Rose/Terracotta Accent -->
+<!-- Application Structure Plan: Single-file SPA using responsive layout, focusing only on the Myth/Fact interaction. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="docTitle">Women's Health Myth Buster</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-bg': '#fcfcfc',
+                        'secondary-bg': '#f0f0f0',
+                        'card-bg': '#ffffff',
+                        'accent': '#E76F51', 
+                        'text-dark': '#1e293b',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        /* Style for non-Latin scripts */
+        .dari, .pashto {
+            line-height: 2.2; /* Better readability for long lines */
+            text-align: right;
+            direction: rtl;
+            font-family: 'Inter', 'Noto Nastaliq Urdu', sans-serif; /* Noto Nastaliq for RTL scripts */
+        }
+        .text-medium {
+            font-size: 1.125rem; /* text-lg */
+        }
+    </style>
+</head>
+<body class="bg-secondary-bg font-sans text-text-dark min-h-screen p-4 sm:p-8">
+
+    <div id="appContainer" class="max-w-4xl mx-auto">
+        
+        <!-- Header and Selectors -->
+        <header class="bg-card-bg p-6 md:p-8 rounded-xl shadow-lg mb-6 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+            <h1 id="appTitle" class="text-3xl sm:text-4xl font-extrabold text-accent">
+                Women's Health Myth Buster
+            </h1>
+            <div class="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-6">
+                
+                <!-- Category Selector -->
+                <div class="flex items-center space-x-2">
+                    <label id="catLabel" for="category-select" class="font-semibold whitespace-nowrap">Category:</label>
+                    <select id="category-select" class="p-2 border border-gray-300 rounded-lg shadow-inner focus:ring-accent focus:border-accent transition duration-150">
+                        <option value="MENSTRUAL">Menstrual Hygiene</option>
+                        <option value="PREGNANCY">Pregnancy</option>
+                        <option value="CHILDBIRTH">Childbirth</option>
+                    </select>
+                </div>
+
+                <!-- Language Selector -->
+                <div class="flex items-center space-x-2">
+                    <label id="langLabel" for="language-select" class="font-semibold whitespace-nowrap">Language:</label>
+                    <select id="language-select" class="p-2 border border-gray-300 rounded-lg shadow-inner focus:ring-accent focus:border-accent transition duration-150">
+                        <option value="EN">English</option>
+                        <option value="DR">دری - Dari</option>
+                        <option value="PS">پښتو - Pashto</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content: Interactive Myth Card -->
+        <div class="grid grid-cols-1 gap-6">
+
+            <div class="bg-card-bg p-6 md:p-10 rounded-xl shadow-2xl flex flex-col justify-between">
+                
+                <div id="mythContainer" class="min-h-[250px] flex flex-col justify-center items-center text-center transition-all duration-500">
+                    <p id="mythStatus" class="text-sm font-medium uppercase tracking-widest mb-4 text-gray-500 flex items-center justify-center">
+                        Myth in Focus
+                        <!-- Current Index Tracker integrated here -->
+                        <span id="currentMythTracker" class="text-base font-bold ml-3 text-accent/80"></span>
+                    </p>
+                    <h2 id="mythText" class="text-2xl sm:text-3xl font-bold text-text-dark leading-relaxed">Loading Myth...</h2>
+                    
+                    <div id="factReveal" class="hidden mt-6 pt-6 border-t border-gray-200">
+                        <p id="factStatus" class="text-sm font-medium uppercase tracking-widest mb-3 text-accent">BUSTED FACT</p>
+                        <p id="factText" class="text-xl sm:text-2xl text-text-dark text-medium leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="mt-8 flex flex-col sm:flex-row justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+                    <button id="bustBtn" onclick="toggleFact(true)" class="bg-accent text-white py-3 px-6 rounded-full font-bold shadow-lg shadow-accent/50 hover:bg-red-600 transition duration-200">
+                        Bust the Myth
+                    </button>
+                    <button id="nextBtn" onclick="loadNextMyth()" class="hidden bg-text-dark text-white py-3 px-6 rounded-full font-bold shadow-lg hover:bg-slate-700 transition duration-200">
+                        Next Myth
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA CONSOLIDATION ---
+
+        // Map CSV column indices to readable keys
+        const COLUMNS = {
+            Myth_EN: 0, Myth_DR: 1, Myth_PS: 2,
+            Fact_EN: 3, Fact_DR: 4, Fact_PS: 5
+        };
+
+        // Translations for Category Dropdown Options
+        const CATEGORY_TRANSLATIONS = {
+            MENSTRUAL: { EN: "Menstrual Hygiene", DR: "بهداشت قاعدگی", PS: "د حیض حفظ الصحه" },
+            PREGNANCY: { EN: "Pregnancy", DR: "بارداری", PS: "امیندواري" },
+            CHILDBIRTH: { EN: "Childbirth", DR: "زایمان", PS: "ماشوم زیږون" }
+        };
+
+        const ALL_DATA = {
+            // Data for various categories (truncated for brevity but included in the full file)
+            // [Immersive content redacted for brevity.]
+            MENSTRUAL: {
+                title: { EN: "Menstrual Hygiene Myths", DR: "افسانه‌های بهداشت قاعدگی", PS: "د حیض حفظ الصحې افسانې" },
+                myths: [
+                    ["You cannot get pregnant during your period.","شما نمی‌توانید در جریان پریود باردار شوید.","تاسو نشئ کولی د خپلې میاشتنۍ دورې په جریان کې امیندواره شئ.","While unlikely, it is possible, especially if you have a short menstrual cycle, as sperm can live for several days.","اگرچه احتمال آن کم است، اما ممکن است، به خصوص اگر چرخه قاعدگی کوتاهی داشته باشید، زیرا اسپرم می‌تواند برای چندین روز زنده بماند.","پداسې حال کې چې امکان یې کم دی، دا ممکنه ده، په ځانګړې توګه که تاسو لنډه میاشتنۍ دوره ولرئ، ځکه چې سپرم کولی شي د څو ورځو لپاره ژوندی پاتې شي."],
+                    ["You should not wash your hair while menstruating.","در جریان قاعدگی نباید موهای خود را بشویید.","تاسو باید د میاشتنۍ دورې پرمهال خپل ویښتان ونه وینځئ.","This is an old cultural myth. Washing your hair and bathing during your period is perfectly safe and essential for hygiene.","این یک افسانه فرهنگی قدیمی است. شستن مو و حمام کردن در جریان پریود کاملاً ایمن و برای بهداشت ضروری است.","دا یو زوړ کلتوري افسانه ده. د خپلې دورې په جریان کې د ویښتانو مینځل او غسل کول په بشپړه توګه خوندي او د حفظ الصحې لپاره اړین دي."],
+                    ["Exercise should be completely avoided during your period.","ورزش باید در جریان پریود به طور کامل اجتناب شود.","د خپلې دورې په جریان کې باید په بشپړه توګه له تمرین څخه ډډه وشي.","Moderate exercise can actually help relieve cramps and improve mood due to the release of endorphins.","ورزش معتدل می‌تواند در واقع به تسکین گرفتگی‌ها و بهبود خلق و خو به دلیل ترشح اندورفین‌ها کمک کند.","معتدل تمرین په حقیقت کې کولی شي د انډورفین خوشې کیدو له امله د درد کمولو او مزاج ښه کولو کې مرسته وکړي."],
+                    ["Menstruation is 'dirty' or 'unclean'.","قاعدگی 'کثیف' یا 'ناپاک' است.","میاشتنۍ دوره 'خاورینه' یا 'ناپاکه' ده.","Menstrual blood is simply a mix of blood and tissue lining the uterus; it is a natural biological process, not something inherently dirty.","خون قاعدگی فقط ترکیبی از خون و بافت پوششی رحم است؛ این یک فرآیند بیولوژیکی طبیعی است، نه چیزی ذاتاً کثیف.","میاشتنۍ وینه په ساده ډول د وینې او رحم د کرښې د نسج مخلوط دی؛ دا یو طبیعي بیولوژیکي پروسه ده، نه یو څه چې په ذاتي ډول ناپاکه ده."],
+                    ["If you skip a period, you must be pregnant.","اگر پریود را از دست دهید، حتماً باردار هستید.","که تاسو خپله میاشتنۍ دوره پریږدئ، نو تاسو باید امیندواره یاست.","Many factors, like stress, diet changes, significant weight fluctuations, or illness, can delay or skip a period.","عوامل زیادی مانند استرس، تغییرات رژیم غذایی، نوسانات قابل توجه وزن یا بیماری می‌توانند پریود را به تأخیر اندازند یا آن را از بین ببرند.","ډیری عوامل، لکه فشار، د رژیم بدلون، د وزن د پام وړ بدلون، یا ناروغۍ، کولی شي میاشتنۍ دوره وځنډوي یا له لاسه ورکړي."],
+                    ["Using tampons can cause you to lose your virginity.","استفاده از تامپون می‌تواند باعث از دست دادن باکرگی شما شود.","د ټامپون کارول کولی شي ستاسو د بکووالي له لاسه ورکولو لامل شي.","Virginity is a social and cultural concept, not a medical one. Tampons stretch the hymen but do not physically change your 'virginity' status.","باکرگی یک مفهوم اجتماعی و فرهنگی است، نه پزشکی. تامپون‌ها غشای بکارت را کش می‌دهند اما وضعیت 'باکرگی' شما را به طور فیزیکی تغییر نمی‌دهند.","بکووالی یو ټولنیز او کلتوري مفهوم دی، نه طبي. ټامپونونه هایمین غځوي مګر ستاسو 'بکووالي' حالت په فزیکي توګه نه بدلوي."],
+                    ["Painful cramps are just a normal part of life.","دردهای شدید پریود فقط بخش طبیعی از زندگی هستند.","د شدید درد سره میاشتنۍ دوره یوازې د ژوند عادي برخه ده.","While some discomfort is normal, debilitating pain that interferes with daily life (dysmenorrhea) is not and should be evaluated by a doctor.","در حالی که کمی ناراحتی طبیعی است، درد فلج کننده که در زندگی روزمره تداخل ایجاد می‌کند (دیسمنوره) طبیعی نیست و باید توسط داکتر بررسی شود.","پداسې حال کې چې یو څه ناراحتي عادي ده، هغه درد چې د ورځني ژوند سره مداخله کوي (ډیسمنوریا) عادي ندي او باید د ډاکټر لخوا وارزول شي."],
+                    ["Periods are perfectly synchronized among women who live together.","پریودها بین زنانی که با هم زندگی می‌کنند کاملاً هماهنگ هستند.","د میاشتنۍ دورې په بشپړه توګه د هغو میرمنو ترمنځ همغږي کیږي چې یوځای ژوند کوي.","The idea of synchronization is largely a myth. Studies show that cycles only rarely become synchronized, and random variations are much more likely.","ایده هماهنگ‌سازی تا حد زیادی یک افسانه است. مطالعات نشان می‌دهند که چرخه‌ها فقط به ندرت هماهنگ می‌شوند و تغییرات تصادفی بسیار محتمل‌تر است.","د همغږۍ مفکوره تر ډیره حده یوه افسانه ده. مطالعې ښیي چې دورې یوازې په ندرت سره همغږي کیږي، او تصادفي توپیرونه خورا ډیر احتمال لري."],
+                    ["Menstrual cups are unsanitary or difficult to use.","کاپ‌های قاعدگی غیربهداشتی یا دشوار برای استفاده هستند.","د میاشتنۍ دورې کپونه غیر صحي یا د کارولو لپاره ستونزمن دي.","Menstrual cups are safe, hygienic, and reusable. They require proper sterilization between uses but offer a clean, long-lasting option.","کاپ‌های قاعدگی ایمن، بهداشتی و قابل استفاده مجدد هستند. آن‌ها نیاز به استریل کردن مناسب بین استفاده‌ها دارند اما یک گزینه تمیز و طولانی مدت ارائه می‌دهند.","د میاشتنۍ دورې کپونه خوندي، صحي او د بیا کارونې وړ دي. دوی د کارونې ترمنځ مناسب تعقیم ته اړتیا لري مګر یو پاک، اوږد مهاله اختیار وړاندې کوي."],
+                    ["You lose huge amounts of blood during your period.","شما مقادیر زیادی خون را در جریان پریود از دست می‌دهید.","تاسو د خپلې دورې په جریان کې لوی مقدار وینه له لاسه ورکوئ.","The average amount of blood loss is actually only about 30 to 80 milliliters (2-5 tablespoons) over the entire cycle.","مقدار متوسط از دست دادن خون در واقع تنها حدود 30 تا 80 میلی‌لیتر (2-5 قاشق غذاخوری) در طول کل چرخه است.","د وینې ضایع کیدو اوسط اندازه په حقیقت کې یوازې شاوخوا 30 څخه تر 80 ملی لیتر (2-5 د چای چمچ) ده."],
+                    ["Period blood only smells bad because it's 'old' blood.","خون پریود فقط بوی بدی دارد زیرا خون 'کهنه' است.","د میاشتنۍ دورې وینه یوازې بد بوی لري ځکه چې دا 'زوړ' وینه ده.","The odor comes from the mix of blood, tissue, and bacteria that naturally live in the vagina, not because the blood is stale.","بو ناشی از ترکیب خون، بافت و باکتری‌هایی است که به طور طبیعی در واژن زندگی می‌کنند، نه به دلیل کهنه بودن خون.","بوی د وینې، نسج، او باکتریا له مخلوط څخه راځي چې په طبیعي ډول په اندام کې ژوند کوي، نه د دې لپاره چې وینه پخوانۍ ده."],
+                    ["Menstruation is the body's way of detoxing.","قاعدگی راه بدن برای سم‌زدایی است.","میاشتنۍ دوره د بدن د زهرجن کولو لاره ده.","The purpose of the period is to shed the uterine lining that was prepared for pregnancy; it is not a mechanism for clearing toxins from the body.","هدف پریود ریختن پوشش رحم است که برای بارداری آماده شده بود؛ این یک مکانیسم برای پاکسازی سموم از بدن نیست.","د میاشتنۍ دورې هدف د رحم د کرښې له مینځه وړل دي چې د امیندوارۍ لپاره چمتو شوي وو؛ دا د بدن څخه د زهرجن موادو پاکولو میکانیزم نه دی."],
+                    ["You cannot swim while you are on your period.","شما نمی‌توانید در جریان پریود شنا کنید.","تاسو نشئ کولی په خپلې دورې کې لامبو ووهئ.","It is completely safe to swim. Using a tampon or menstrual cup prevents leakage and ensures hygiene.","شنا کردن کاملاً ایمن است. استفاده از تامپون یا کاپ قاعدگی از نشت جلوگیری کرده و بهداشت را تضمین می‌کند.","په بشپړه توګه خوندي ده چې لامبو وهل. د ټامپون یا میاشتنۍ کپ کارول د لیکیج مخه نیسي او حفظ الصحه تضمینوي."],
+                    ["Irregular periods mean you have fertility issues.","پریودهای نامنظم به معنای مشکلات باروری هستند.","نامنظمه دورې پدې معنی چې تاسو د زیږون ستونزې لرئ.","Irregular cycles are common and can be caused by various factors. While they can sometimes indicate fertility issues, they do not automatically mean infertility.","چرخه‌های نامنظم رایج هستند و می‌توانند توسط عوامل مختلفی ایجاد شوند. اگرچه گاهی اوقات می‌توانند مشکلات باروری را نشان دهند، اما به طور خودکار به معنای ناباروری نیست.","نامنظمې دورې عامې دي او د مختلفو عواملو له امله رامینځته کیدی شي. پداسې حال کې چې دوی کله ناکله د زیږون ستونزې په ګوته کولی شي، دوی په اتوماتيک ډول د بې وزلۍ معنی نلري."],
+                    ["Period tracking apps are always accurate.","اپلیکیشن‌های ردیابی پریود همیشه دقیق هستند.","د میاشتنۍ دورې تعقیبونکي ایپس تل دقیق دي.","Apps are based on statistical averages. They are most accurate when you consistently track your data and have very regular cycles.","اپلیکیشن‌ها بر اساس میانگین‌های آماری هستند. آن‌ها زمانی دقیق‌تر هستند که شما به طور مداوم داده‌های خود را ردیابی کنید و چرخه‌های بسیار منظمی داشته باشید.","ایپسونه د احصایوي اوسطونو پراساس دي. دوی هغه وخت ډیر دقیق دي کله چې تاسو په دوامداره توګه خپل معلومات تعقیب کړئ او ډیرې منظمې دورې ولرئ."],
+                    ["Cramps are only physical and not influenced by stress.","گرفتگی‌ها فقط فیزیکی هستند و تحت تأثیر استرس قرار نمی‌گیرند.","دردونه یوازې فزیکي دي او د فشار لخوا اغیزمن ندي.","Stress hormones like cortisol can affect the balance of other hormones, potentially increasing the severity and perception of menstrual cramps.","هورمون‌های استرس مانند کورتیزول می‌توانند بر تعادل هورمون‌های دیگر تأثیر بگذارند و به طور بالقوه شدت و درک دردهای قاعدگی را افزایش دهند.","د فشار هورمونونه لکه کورټیسول کولی شي د نورو هورمونونو په توازن اغیزه وکړي، په احتمالي توګه د میاشتنۍ دورې دردونو شدت او درک زیاتوي."],
+                    ["You must only use pads for the first few years of your period.","شما باید فقط از پدها برای چند سال اول پریود خود استفاده کنید.","تاسو باید یوازې د خپلې دورې په لومړیو څو کلونو کې پیډونه وکاروئ.","There is no medical reason to avoid other products. The choice of product (pad, tampon, cup) depends entirely on personal preference and comfort.","هیچ دلیل پزشکی برای اجتناب از محصولات دیگر وجود ندارد. انتخاب محصول (پد، تامپون، کاپ) کاملاً به ترجیح شخصی و راحتی بستگی دارد.","د نورو محصولاتو څخه مخنیوي لپاره هیڅ طبي دلیل شتون نلري. د محصول انتخاب په بشپړه توګه په شخصي غوره توب او آرامۍ پورې اړه لري."],
+                    ["You cannot donate blood while on your period.","شما نمی‌توانید در جریان پریود خون اهدا کنید.","تاسو نشئ کولی د خپلې دورې پرمهال وینه مرسته کړئ.","You can donate blood as long as your iron and hemoglobin levels meet the required thresholds.","شما می‌توانید خون اهدا کنید تا زمانی که سطح آهن و هموگلوبین شما آستانه‌های مورد نیاز را برآورده کند.","تاسو کولی شئ وینه مرسته کړئ تر هغه چې ستاسو د اوسپنې او هیموګلوبین کچه اړین حدونه پوره کړي."],
+                    ["All severe PMS (premenstrual syndrome) is just in your head.","همه سندرم پیش از قاعدگی (PMS) شدید فقط در سر شماست.","ټول شدید PMS (د میاشتنۍ دورې څخه مخکې سنډروم) یوازې ستاسو په سر کې دي.","Severe PMS is a real medical condition caused by fluctuating hormones. In extreme cases, it can be a condition called PMDD (premenstrual dysphoric disorder).","PMS شدید یک وضعیت پزشکی واقعی است که ناشی از نوسانات هورمونی است. در موارد شدید، می‌تواند وضعیتی به نام PMDD (اختلال دیسفوریک پیش از قاعدگی) باشد.","شدید PMS یو ریښتینی طبي حالت دی چې د هورمونونو د بدلون له امله رامینځته کیږي. په سختو حالاتو کې، دا یو حالت کیدی شي چې PMDD (د میاشتنۍ دورې څخه مخکې ډیسفوریک اختلال) نومیږي."],
+                    ["Eating sugary foods will make your cramps worse.","خوردن غذاهای شیرین گرفتگی‌های شما را بدتر می‌کند.","د خوږو خوړو خوړل به ستاسو دردونه خراب کړي.","While excessive sugar intake can contribute to inflammation, there is no direct evidence that a small amount of sugar will instantly worsen cramps.","در حالی که مصرف بیش از حد شکر می‌تواند به التهاب کمک کند، هیچ شواهد مستقیمی وجود ندارد که مقدار کمی شکر فوراً گرفتگی‌ها را بدتر کند.","پداسې حال کې چې د ډیرې شکر خوړل کولی شي د پړسوب سره مرسته وکړي، هیڅ مستقیم شواهد شتون نلري چې لږه اندازه شکر به سمدستي دردونه خراب کړي."]
+                ],
+                chartData: null 
+            },
+            
+            PREGNANCY: {
+                title: { EN: "Pregnancy Myths", DR: "افسانه‌های بارداری", PS: "د امیندوارۍ افسانې" },
+                myths: [
+                    ["You only crave pickles and ice cream during pregnancy.","شما فقط به ترشی و بستنی در جریان بارداری علاقه دارید.","تاسو یوازې د امیندوارۍ پرمهال اچار او آیس کریم ته لیوالتیا لرئ.","Cravings vary widely and can include savory foods, spicy dishes, or no cravings at all. It's highly individual.","علاقه‌ها بسیار متفاوت هستند و می‌توانند شامل غذاهای لذیذ، غذاهای تند، یا اصلاً هیچ علاقه‌ای نباشند. این کاملاً فردی است.","لیوالتیاوې خورا توپیر لري او کیدای شي خوندور خواړه، مساله لرونکي خواړه، یا هیڅ لیوالتیا شامل نه وي. دا په بشپړه توګه انفرادي ده."],
+                    ["The shape of your belly can predict the baby's gender.","شکل شکم شما می‌تواند جنسیت نوزاد را پیش‌بینی کند.","ستاسو د خیټې شکل کولی شي د ماشوم جنسیت وړاندوینه وکړي.","The shape of your bump depends on your body type, muscle tone, and the baby's position, not its gender.","شکل برجستگی شکم شما به نوع بدن، تن عضلانی و موقعیت نوزاد بستگی دارد، نه جنسیت آن.","ستاسو د خیټې شکل ستاسو د بدن ډول، د عضلاتو سر، او د ماشوم موقعیت پورې اړه لري، نه د هغې جنسیت پورې."],
+                    ["Severe morning sickness means you are having a girl.","تهوع شدید صبحگاهی به این معنی است که شما دختر دارید.","سخت سهارنۍ ناروغي پدې معنی چې تاسو یوه نجلۍ لرئ.","While hormonal differences exist, the severity of morning sickness is not a reliable predictor of the baby's sex.","در حالی که تفاوت‌های هورمونی وجود دارد، شدت تهوع صبحگاهی یک پیش‌بینی کننده قابل اعتماد برای جنسیت نوزاد نیست.","پداسې حال کې چې هورمونل توپیرونه شتون لري، د سهارنۍ ناروغۍ شدت د ماشوم جنسیت لپاره یو معتبر وړاندوینه کونکی ندی."],
+                    ["You must eat for two people during pregnancy.","شما باید در جریان بارداری برای دو نفر غذا بخورید.","تاسو باید د امیندوارۍ پرمهال د دوو کسانو لپاره خواړه وخورئ.","Calorie needs increase slightly (around 300-500 extra calories in the 2nd and 3rd trimester), but the focus should be on nutrient quality, not quantity.","نیازهای کالری کمی افزایش می‌یابد (حدود 300-500 کالری اضافی در سه‌ماهه دوم و سوم)، اما تمرکز باید بر کیفیت مواد مغذی باشد، نه کمیت.","د کالوري اړتیاوې لږ څه زیاتیږي (د دویم او دریم درې میاشتنۍ کې شاوخوا 300-500 اضافي کالوري)، مګر تمرکز باید د تغذیې کیفیت وي، نه مقدار."],
+                    ["Heartburn during pregnancy means the baby will have a lot of hair.","سوزش معده در جریان بارداری به این معنی است که نوزاد موهای زیادی خواهد داشت.","د امیندوارۍ پرمهال د زړه سوځیدنه پدې معنی چې ماشوم به ډیر ویښتان ولري.","Heartburn is caused by hormones relaxing the esophageal sphincter, allowing stomach acid to rise. It is not connected to fetal hair growth.","سوزش معده ناشی از هورمون‌هایی است که اسفنکتر مری را آرام می‌کنند و به اسید معده اجازه می‌دهند بالا بیایند. این با رشد موهای جنین مرتبط نیست.","د زړه سوځیدنه د هورمونونو له امله رامینځته کیږي چې د esophagus sphincter آراموي، د معدې تیزاب ته اجازه ورکوي چې لوړ کړي. دا د جنین د ویښتو وده سره تړاو نلري."],
+                    ["Avoid all coffee and caffeine during pregnancy.","در جریان بارداری از تمام قهوه و کافئین اجتناب کنید.","د امیندوارۍ پرمهال له ټولو کافي او کافین څخه ډډه وکړئ.","Moderate caffeine intake (typically under 200mg per day, about one cup of coffee) is generally considered safe, but always consult your doctor.","مصرف معتدل کافئین (معمولاً کمتر از 200 میلی‌گرم در روز، حدود یک فنجان قهوه) به طور کلی ایمن تلقی می‌شود، اما همیشه با داکتر خود مشورت کنید.","د کافین معتدل مصرف (په عموم ډول په ورځ کې د 200 ملی ګرام څخه کم، شاوخوا یوه پیاله کافي) عموما خوندي ګڼل کیږي، مګر تل د خپل ډاکټر سره مشوره وکړئ."],
+                    ["Sex can harm the baby or induce early labor.","رابطه جنسی می‌تواند به نوزاد آسیب برساند یا زایمان زودرس را تحریک کند.","جنسي اړیکه کولی شي ماشوم ته زیان ورسوي یا ژر زیږون وهڅوي.","Sex is generally safe throughout pregnancy unless your doctor advises otherwise due to complications (e.g., placenta previa). The baby is protected by the amniotic sac.","رابطه جنسی به طور کلی در طول بارداری ایمن است مگر اینکه داکتر شما به دلیل عوارض (مثلاً جفت سرراهی) خلاف آن را توصیه کند. نوزاد توسط کیسه آمنیوتیک محافظت می‌شود.","جنسي اړیکه عموما د امیندوارۍ په اوږدو کې خوندي ده پرته لدې چې ستاسو ډاکټر د اختلالاتو له امله بل ډول مشوره ورکړي. ماشوم د امینوټیک کڅوړې لخوا خوندي کیږي."],
+                    ["Stretch marks only happen if you gain weight too fast.","علائم کششی فقط در صورتی رخ می‌دهند که خیلی سریع وزن اضافه کنید.","د خپریدو نښې یوازې هغه وخت پیښیږي کله چې تاسو ډیر ژر وزن ترلاسه کوئ.","Stretch marks are primarily genetic and hormonal. While rapid weight gain can increase them, they occur due to hormonal changes and the stretching of the skin's collagen.","علائم کششی در درجه اول ژنتیکی و هورمونی هستند. در حالی که افزایش سریع وزن می‌تواند آن‌ها را افزایش دهد، آن‌ها به دلیل تغییرات هورمونی و کشیدگی کلاژن پوست رخ می‌دهند.","د خپریدو نښې په ابتدايي توګه جنیټیک او هورمونل دي. پداسې حال کې چې د وزن چټک زیاتوالی کولی شي دوی زیات کړي، دوی د هورمونل بدلونونو او د پوستکي کولیجن غزیدو له امله رامنځته کیږي."],
+                    ["Prenatal vitamins are only for the baby's benefit.","ویتامین‌های قبل از تولد فقط برای منفعت نوزاد هستند.","د زیږون دمخه ویټامینونه یوازې د ماشوم ګټې لپاره دي.","Prenatal vitamins help fill nutritional gaps for both the mother's health and the baby's development, such as preventing iron deficiency anemia in the mother.","ویتامین‌های قبل از تولد به پر کردن شکاف‌های تغذیه‌ای هم برای سلامتی مادر و هم برای رشد نوزاد کمک می‌کنند، مانند جلوگیری از کم‌خونی ناشی از کمبود آهن در مادر.","د زیږون دمخه ویټامینونه د مور روغتیا او د ماشوم پرمختګ دواړو لپاره د تغذیې تشې ډکولو کې مرسته کوي، لکه په مور کې د اوسپنې د کمښت له امله د وینې کمښت مخنیوی."],
+                    ["Once you've had a C-section, all future babies must be delivered the same way.","پس از یک سزارین، تمام نوزادان آینده باید به همین روش به دنیا بیایند.","کله چې تاسو سیزارین لرئ، ټول راتلونکي ماشومان باید په ورته ډول زیږون وکړي.","Many women can attempt a Vaginal Birth After Cesarean (VBAC) with appropriate medical monitoring, depending on the reason for the initial C-section.","بسیاری از زنان می‌توانند با نظارت داکتر، زایمان واژینال پس از سزارین (VBAC) را امتحان کنند، بسته به دلیل سزارین اولیه.","ډیری میرمنې کولی شي د مناسب طبي نظارت سره د سیزارین وروسته د اندام زیږون (VBAC) هڅه وکړي، د ابتدايي سیزارین د دلیل پورې اړه لري."],
+                    ["Pregnant women should avoid flying entirely.","زنان باردار باید به طور کامل از پرواز اجتناب کنند.","امیندواره میرمنې باید په بشپړه توګه له الوتنې څخه ډډه وکړي.","Flying is generally safe until late in the third trimester (around 36 weeks). The main concern is sitting for too long, which increases the risk of blood clots.","پرواز به طور کلی تا اواخر سه‌ماهه سوم (حدود 36 هفته) ایمن است. نگرانی اصلی نشستن برای مدت طولانی است که خطر لخته شدن خون را افزایش می‌دهد.","الوتنه عموما د دریم درې میاشتنۍ تر وروستیو پورې (شاوخوا 36 اونۍ) خوندي ده. اصلي اندیښنه د ډیر اوږد ناست وي، کوم چې د وینې ټوټې کیدو خطر زیاتوي."],
+                    ["You can't dye your hair during pregnancy.","شما نمی‌توانید در جریان بارداری موهای خود را رنگ کنید.","تاسو نشئ کولی د امیندوارۍ پرمهال خپل ویښتان رنګ کړئ.","Dyes are minimally absorbed through the skin. Most doctors say it's safe to dye your hair after the first trimester, or suggest highlights to avoid scalp contact.","رنگ‌ها به طور حداقل از طریق پوست جذب می‌شوند. بیشتر داکتران می‌گویند رنگ کردن موها پس از سه‌ماهه اول ایمن است، یا هایلایت را برای جلوگیری از تماس با پوست سر پیشنهاد می‌کنند.","رنګونه په لږه اندازه د پوستکي له لارې جذب کیږي. ډیری ډاکټران وايي چې د لومړۍ درې میاشتنۍ وروسته د ویښتو رنګ کول خوندي دي، یا د سر پوستکي سره د تماس څخه مخنیوي لپاره هایلایټ وړاندیز کوي."],
+                    ["If you have an easy pregnancy, you will have an easy birth.","اگر بارداری آسانی داشته باشید، زایمان آسانی خواهید داشت.","که تاسو اسانه امیندوارۍ ولرئ، نو تاسو به اسانه زیږون ولرئ.","The ease of pregnancy does not predict the labor experience. Labor is a separate physical event affected by the baby's position, size, and uterine contractions.","آسانی بارداری، تجربه زایمان را پیش‌بینی نمی‌کند. زایمان یک رویداد فیزیکی جداگانه است که تحت تأثیر موقعیت، اندازه نوزاد و انقباضات رحم قرار می‌گیرد.","د امیندوارۍ اسانتیا د زیږون تجربه نه وړاندوینه کوي. زیږون یو جلا فزیکي پیښه ده چې د ماشوم موقعیت، اندازې، او د رحم انقباضاتو لخوا اغیزمن کیږي."],
+                    ["Sleep on your back is fine until the third trimester.","خوابیدن به پشت تا سه‌ماهه سوم خوب است.","په شا خوب کول تر دریمې درې میاشتنۍ پورې سم دي.","Doctors recommend avoiding sleeping flat on your back by the start of the **second trimester** (around 20 weeks) to prevent the uterus from compressing a major vein (vena cava).","داکتران توصیه می‌کنند که از خوابیدن به پشت به صورت صاف از ابتدای **سه‌ماهه دوم** (حدود 20 هفته) اجتناب شود تا از فشرده شدن یک ورید اصلی (ورید اجوف) توسط رحم جلوگیری شود.","ډاکټران سپارښتنه کوي چې د **دوهمې درې میاشتنۍ** له پیل څخه (شاوخوا 20 اونۍ) په شا باندې د خوب کولو څخه ډډه وشي ترڅو د رحم لخوا د یوې لویې رګ (vena cava) د فشار مخه ونیسي."],
+                    ["The partner's sympathy symptoms (Couvade Syndrome) are psychological only.","علائم همدردی شریک (سندرم کوواد) فقط روانشناختی هستند.","د ملګري د خواخوږۍ نښې (کوواد سنډروم) یوازې رواني دي.","While often psychological, studies show some fathers-to-be experience real, measurable hormonal shifts (like changes in prolactin and cortisol), resulting in physical symptoms.","در حالی که اغلب روانشناختی است، مطالعات نشان می‌دهند که برخی از پدران آینده تغییرات هورمونی واقعی و قابل اندازه‌گیری (مانند تغییرات در پرولاکتین و کورتیزول) را تجربه می‌کنند که منجر به علائم فیزیکی می‌شود.","پداسې حال کې چې ډیری وختونه رواني دي، مطالعات ښیي چې ځینې راتلونکي پلرونه ریښتیني، د اندازه کولو وړ هورمونل بدلونونه تجربه کوي (لکه په پرولیکټین او کورټیسول کې بدلونونه)، چې د فزیکي نښو لامل کیږي."],
+                    ["If you lift your arms above your head, the umbilical cord will wrap around the baby's neck.","اگر دست‌های خود را بالاتر از سر خود بلند کنید، بند ناف دور گردن نوزاد می‌پیچد.","که تاسو خپل لاسونه د خپل سر څخه پورته کړئ، د نپل تار به د ماشوم د غاړې شاوخوا وتړل شي.","The umbilical cord is not attached to your arms. Its position is determined by the baby's movement and the amount of amniotic fluid, not the mother's arm position.","بند ناف به بازوهای شما وصل نیست. موقعیت آن توسط حرکت نوزاد و میزان مایع آمنیوتیک تعیین می‌شود، نه موقعیت بازوی مادر.","د نپل تار ستاسو په لاسونو پورې تړلی نه دی. د هغې موقعیت د ماشوم حرکت او د امینوټیک مایع مقدار لخوا ټاکل کیږي، نه د مور د لاس موقعیت."],
+                    ["You should stop exercising entirely once you become pregnant.","شما باید به محض باردار شدن به طور کامل ورزش را متوقف کنید.","تاسو باید په بشپړه توګه تمرین بند کړئ کله چې تاسو امیندواره شئ.","If you were active before pregnancy, continuing moderate exercise is highly beneficial for both mother and baby, though high-risk activities should be avoided.","اگر قبل از بارداری فعال بوده‌اید، ادامه ورزش معتدل برای مادر و نوزاد بسیار مفید است، اگرچه باید از فعالیت‌های پرخطر اجتناب شود.","که تاسو د امیندوارۍ دمخه فعال یاست، د معتدل تمرین دوام د مور او ماشوم دواړو لپاره خورا ګټور دی، که څه هم د لوړ خطر فعالیتونو څخه باید ډډه وشي."],
+                    ["Taking a hot bath or being in a sauna is totally safe.","حمام داغ یا بودن در سونا کاملاً ایمن است.","په ګرم حمام کې یا په سونا کې کیدل په بشپړه توګه خوندي دي.","High body temperatures (hyperthermia), especially in the first trimester, can be harmful. Limit hot tubs and saunas, and keep bath water warm, not scalding hot.","دمای بالای بدن (هایپرترمی)، به خصوص در سه‌ماهه اول، می‌تواند مضر باشد. استفاده از جکوزی و سونا را محدود کنید و آب حمام را گرم، نه داغ، نگه دارید.","د بدن لوړ حرارت (هایپرترمیا)، په ځانګړې توګه په لومړۍ درې میاشتنۍ کې، زیانمن کیدی شي. د ګرمو ټبونو او سوناوو څخه ډډه وکړئ، او د حمام اوبه ګرم، نه جوش، وساتئ."],
+                    ["If you crave sweet foods, it means you're having a girl, and salty means a boy.","اگر به غذاهای شیرین علاقه دارید، به این معنی است که دختر دارید و شور به معنی پسر است.","که تاسو خوږو خواړو ته لیوالتیا لرئ، دا پدې معنی ده چې تاسو یوه نجلۍ لرئ، او مالګین د هلک معنی لري.","Food cravings are hormonal and cultural, not predictive of fetal sex. This is a common but untrue folk tale.","علاقه‌های غذایی هورمونی و فرهنگی هستند، نه پیش‌بینی‌کننده جنسیت جنین. این یک داستان عامیانه رایج اما نادرست است.","د خوړو لیوالتیا هورمونل او کلتوري دي، نه د جنین جنسیت وړاندوینه کوي. دا یو عام مګر دروغ عامیانه کیسه ده."],
+                    ["Once your water breaks, the baby must be delivered within 24 hours.","پس از پاره شدن کیسه آب، نوزاد باید در عرض 24 ساعت به دنیا بیاید.","کله چې ستاسو اوبه مات شي، ماشوم باید په 24 ساعتونو کې زیږون وکړي.","While the risk of infection increases after 24 hours, medical monitoring can sometimes allow for longer, safe waiting periods depending on the mother's health and baby's status.","در حالی که خطر عفونت پس از 24 ساعت افزایش می‌یابد، نظارت داکتر می‌تواند گاهی اوقات بسته به سلامتی مادر و وضعیت نوزاد، دوره‌های انتظار طولانی‌تر و ایمن‌تری را مجاز سازد.","پداسې حال کې چې د انفیکشن خطر له 24 ساعتونو وروسته زیاتیږي، طبي څارنه ځینې وختونه د مور روغتیا او ماشوم حالت پورې اړه لري، د اوږد، خوندي انتظار موده اجازه ورکوي."]
+                ],
+                chartData: null
+            },
+            
+            CHILDBIRTH: {
+                title: { EN: "Childbirth Myths", DR: "افسانه‌های زایمان", PS: "د ماشوم زیږون افسانې" },
+                myths: [
+                    ["Once your water breaks, the baby must be born quickly.","هنگامی که کیسه آب پاره شد، نوزاد باید فوراً متولد شود.","کله چې اوبه مات شي، ماشوم باید ژر زیږون وکړي.","Labor often starts on its own after the water breaks, but it can take hours or days. Medical monitoring is key.","زایمان اغلب پس از پاره شدن آب به خودی خود شروع می‌شود، اما ممکن است ساعت‌ها یا روزها طول بکشد. نظارت طبی کلیدی است.","زیږون اکثرا پخپله د اوبو له ماتیدو وروسته پیل کیږي، مګر کیدای شي ساعتونه یا ورځې وخت ونیسي. طبي څارنه مهمه ده."],
+                    ["Epidurals always lead to C-sections.","اپیدورال همیشه منجر به سزارین می‌شود.","اپیډورال تل د سیزارین لامل کیږي.","Epidurals relieve pain but generally do not increase the chance of a C-section; they might slow down the pushing phase.","اپیدورال‌ها درد را تسکین می‌دهند اما به طور کلی شانس سزارین را افزایش نمی‌دهند؛ ممکن است مرحله فشار آوردن را کند کنند.","اپیډورالونه درد کموي مګر عموما د سیزارین چانس نه زیاتوي؛ دوی ممکن د فشار ورکولو مرحله ورو کړي."],
+                    ["You must deliver a baby lying flat on your back.","شما باید درازکشیده به پشت زایمان کنید.","تاسو باید په شا ویده ماشوم وزیږوئ.","Delivering in different positions (squatting, kneeling, side-lying) can reduce pain, shorten labor, and reduce the need for intervention.","زایمان در وضعیت‌های مختلف (چمپاته زدن، زانو زدن، خوابیدن به پهلو) می‌تواند درد را کاهش دهد، زایمان را کوتاه کند و نیاز به مداخله را کم کند.","په مختلفو حالتونو کې زیږون (کښیناستل، زنګون وهل، په خوا ویده کیدل) کولی شي درد کم کړي، زیږون لنډ کړي، او د مداخلې اړتیا کمه کړي."],
+                    ["Pitocin (synthetic oxytocin) is always bad for labor.","پیتوسین (اوکسی توسین مصنوعی) همیشه برای زایمان مضر است.","پیټوسین (مصنوعي اکسیټوسین) تل د زیږون لپاره بد دی.","Pitocin is a crucial tool for inducing labor when medically necessary or preventing postpartum hemorrhage.","پیتوسین یک ابزار حیاتی برای القای زایمان در صورت لزوم طبی یا جلوگیری از خونریزی پس از زایمان است.","پیټوسین یو مهم وسیله ده چې د طبي اړتیا په صورت کې د زیږون هڅولو یا د زیږون وروسته د وینې جریان مخه ونیسي."],
+                    ["If you tear during birth, you won't be able to have sex again.","اگر در جریان زایمان پاره شوید، دیگر نمی‌توانید رابطه جنسی داشته باشید.","که تاسو د زیږون پرمهال ټوټې کړئ، تاسو به بیا جنسي اړیکه ونلرئ.","Most tears heal completely, and while recovery takes time, they rarely result in long-term sexual dysfunction.","بیشتر پارگی‌ها به طور کامل بهبود می‌یابند و در حالی که بهبودی زمان می‌برد، به ندرت منجر به اختلال عملکرد جنسی طولانی مدت می‌شوند.","ډیری ټوټې په بشپړه توګه روغ کیږي، او پداسې حال کې چې رغیدنه وخت نیسي، دوی په ندرت سره د اوږدې مودې جنسي اختلال لامل کیږي."],
+                    ["Natural birth means no pain relief whatsoever.","زایمان طبیعی به معنی عدم تسکین درد است.","طبیعي زیږون د درد څخه هیڅ آرامۍ معنی نلري.","\"Natural birth\" usually refers to vaginal birth without medication (like epidurals), but includes non-pharmacological methods like massage, water, and breathing techniques.","\"زایمان طبیعی\" معمولاً به زایمان واژینال بدون دارو (مانند اپیدورال) اشاره دارد، اما شامل روش‌های غیر دارویی مانند ماساژ، آب و تکنیک‌های تنفسی است.","\"طبیعي زیږون\" معمولا د درملو (لکه اپیډورال) پرته اندام زیږون ته اشاره کوي، مګر غیر فارماکولوژیکي میتودونه لکه مساج، اوبه، او تنفسي تخنیکونه شامل دي."],
+                    ["Everyone needs an episiotomy (surgical cut).","هر کسی به اپیزیوتومی (برش جراحی) نیاز دارد.","هرڅوک اپیسیوټومي (جراحي پرې کول) ته اړتیا لري.","Episiotomies are only done when necessary to prevent severe tearing or speed delivery in an emergency, not routinely.","اپیزیوتومی فقط زمانی انجام می‌شود که برای جلوگیری از پارگی شدید یا تسریع زایمان در حالت اضطراری لازم باشد، نه به صورت روتین.","اپیسیوټومي یوازې هغه وخت ترسره کیږي کله چې د شدید ټوټې کیدو مخنیوي یا په بیړني حالت کې د زیږون ګړندي کولو لپاره اړین وي، نه په منظم ډول."],
+                    ["Labor is always sudden and dramatic like in movies.","زایمان همیشه ناگهانی و دراماتیک است، مانند فیلم‌ها.","زیږون تل ناڅاپه او ډراماتیک وي لکه په فلمونو کې.","For first-time mothers, early labor can last hours or even days, often feeling like mild period cramps that gradually intensify.","برای مادران برای اولین بار، زایمان اولیه می‌تواند ساعت‌ها یا حتی روزها طول بکشد، که اغلب شبیه دردهای خفیف قاعدگی است که به تدریج شدید می‌شوند.","د لومړي ځل میندو لپاره، ابتدايي زیږون کیدای شي ساعتونه یا حتی ورځې دوام وکړي، ډیری وختونه د اعتدال میاشتني دردونو په څیر احساس کیږي چې په تدریجي ډول شدید کیږي."],
+                    ["Skin-to-skin contact isn't necessary right after birth.","تماس پوست به پوست بلافاصله پس از تولد ضروری نیست.","د زیږون وروسته سمدستي د پوستکي سره تماس اړین نه دی.","Skin-to-skin contact stabilizes the baby's heart rate, temperature, and breathing, and promotes bonding and early breastfeeding.","تماس پوست به پوست ضربان قلب، دما و تنفس نوزاد را تثبیت می‌کند و پیوند و شیردهی اولیه را ترویج می‌دهد.","د پوستکي سره تماس د ماشوم د زړه کچه، تودوخې، او تنفس ثبات کوي، او اړیکه او ژر شیدو ورکولو ته وده ورکوي."],
+                    ["You will feel immediate, intense love for your baby.","شما فوراً عشق شدید به نوزاد خود احساس خواهید کرد.","تاسو به سمدستي د خپل ماشوم لپاره شدید مینه احساس کړئ.","Bonding can be instant, but it often takes days or weeks to develop. It's normal to feel exhausted or overwhelmed initially.","پیوند می‌تواند فوری باشد، اما اغلب روزها یا هفته‌ها طول می‌کشد تا توسعه یابد. احساس خستگی یا غرق شدن در ابتدا طبیعی است.","اړیکه کیدای شي سمدستي وي، مګر ډیری وختونه ورځې یا اونۍ وخت نیسي ترڅو وده ومومي. په پیل کې د ستړیا یا خپګان احساس کول عادي دي."],
+                    ["You can push the baby out in just a few minutes.","شما می‌توانید نوزاد را تنها در چند دقیقه بیرون بیاورید.","تاسو کولی شئ ماشوم یوازې په څو دقیقو کې بهر کړئ.","Pushing can take anywhere from a few minutes (for experienced mothers) to three or more hours (especially for first-time mothers).","فشار آوردن می‌تواند از چند دقیقه (برای مادران باتجربه) تا سه ساعت یا بیشتر (به خصوص برای مادران برای اولین بار) طول بکشد.","فشار ورکول کیدای شي د څو دقیقو څخه (د تجربه لرونکو میندو لپاره) تر دریو ساعتونو یا ډیر وخت ونیسي (په ځانګړې توګه د لومړي ځل میندو لپاره)."],
+                    ["If the baby is late, they must be evicted immediately.","اگر نوزاد دیر کند، باید فوراً خارج شود.","که ماشوم ناوخته شي، باید سمدستي لرې شي.","While overdue pregnancies carry risks, many healthcare providers allow pregnancies to go up to 41 or 42 weeks with close monitoring.","در حالی که بارداری‌های طولانی‌تر خطراتی دارند، بسیاری از ارائه‌دهندگان مراقبت‌های بهداشتی با نظارت دقیق، به بارداری‌ها اجازه می‌دهند تا 41 یا 42 هفته ادامه یابند.","پداسې حال کې چې ډیرې امیندوارۍ خطرونه لري، ډیری روغتیایی خدمتونه اجازه ورکوي چې امیندوارۍ د نږدې څارنې سره تر 41 یا 42 اونیو پورې دوام وکړي."],
+                    ["C-sections are the \"easy way out\" of birth.","سزارین \"راه آسان\" برای زایمان است.","سیزارین د زیږون \"آسانه لاره\" ده.","A C-section is major abdominal surgery, requiring a longer and more complex recovery than an uncomplicated vaginal birth.","سزارین یک جراحی بزرگ شکمی است که بهبودی طولانی‌تر و پیچیده‌تری نسبت به زایمان واژینال بدون عارضه نیاز دارد.","سیزارین د معدې یوه لویه جراحي ده، چې د بې پیچلتیا اندام زیږون څخه اوږد او ډیر پیچلي رغیدنې ته اړتیا لري."],
+                    ["Breastfeeding should always be effortless and painless.","شیردهی باید همیشه بدون زحمت و بدون درد باشد.","د شیدو ورکول باید تل بې هڅه او بې درده وي.","It is common for new mothers to experience difficulty with latching, nipple pain, or engorgement initially. Seeking professional help is important.","برای مادران جدید شایع است که در ابتدا با گرفتن سینه، درد نوک سینه یا پر شدن سینه مشکل داشته باشند. جستجوی کمک حرفه‌ای مهم است.","دا د نویو میندو لپاره عام دی چې په پیل کې د نپل درد، یا د شیدو ډکیدو سره ستونزه ولري. د مسلکي مرستې غوښتل مهم دي."],
+                    ["The baby is \"too big\" to be born vaginally.","نوزاد \"خیلی بزرگ\" است که واژینال متولد شود.","ماشوم \"ډیر لوی\" دی چې د اندام له لارې زیږون وکړي.","While fetal size can be a concern, estimates of baby weight are often inaccurate. The pelvis is also flexible and expands during labor.","در حالی که اندازه جنین می‌تواند نگران کننده باشد، تخمین وزن نوزاد اغلب نادرست است. لگن نیز انعطاف پذیر است و در جریان زایمان گسترش می‌یابد.","پداسې حال کې چې د جنین اندازه د اندیښنې وړ کیدی شي، د ماشوم وزن اټکلونه اکثرا ناسم دي. حوصله هم انعطاف منونکی ده او د زیږون پرمهال پراخیږي."],
+                    ["Eating dates can naturally induce labor.","خوردن خرما می‌تواند به طور طبیعی زایمان را القا کند.","د خرما خوړل کولی شي په طبیعي توګه زیږون وهڅوي.","Studies show eating dates in late pregnancy might contribute to a more favorable (softer) cervix, but it doesn't guarantee the start of labor.","مطالعات نشان می‌دهند که خوردن خرما در اواخر بارداری ممکن است به داشتن گردنه رحم مساعدتر (نرم‌تر) کمک کند، اما شروع زایمان را تضمین نمی‌کند.","مطالعې ښیي چې د امیندوارۍ په وروستیو کې د خرما خوړل ممکن د ښه (نرم) رحم غاړې سره مرسته وکړي، مګر دا د زیږون پیل تضمین نه کوي."],
+                    ["Once you have a postpartum mood disorder, it will last forever.","هنگامی که یک اختلال خلقی پس از زایمان داشته باشید، برای همیشه باقی خواهد ماند.","کله چې تاسو د زیږون وروسته مزاج اختلال ولرئ، دا به د تل لپاره پاتې شي.","Postpartum mood disorders (including depression and anxiety) are highly treatable with therapy, support, and/ور medication.","اختلالات خلقی پس از زایمان (از جمله افسردگی و اضطراب) با درمان، حمایت و/یا دارو بسیار قابل درمان هستند.","د زیږون وروسته د مزاج اختلالات (د خپګان او اضطراب په ګډون) د درملنې، ملاتړ، او/یا درملو سره خورا د درملنې وړ دي."],
+                    ["You should never receive any pain medication during labor.","شما هرگز نباید در جریان زایمان هیچ داروی ضد درد دریافت کنید.","تاسو هرگز نباید د زیږون پرمهال د درد درمل ترلاسه نکړئ.","Pain relief options (epidural, nitrous oxide, IV medications) are safe choices that can help manage distress and allow the mother to rest during long labors.","گزینه‌های تسکین درد (اپیدورال، اکسید نیتروس، داروهای وریدی) انتخاب‌های ایمنی هستند که می‌توانند به مدیریت پریشانی و استراحت مادر در جریان زایمان‌های طولانی کمک کنند.","د درد کمولو اختیارونه (اپیډورال، نایټروس آکسایډ، IV درمل) خوندي اختیارونه دي چې کولی شي د اوږدې زیږون پرمهال د مور سره مرسته وکړي."],
+                    ["If you had a difficult delivery, you will have trouble bonding.","اگر زایمان دشواری داشتید، در برقراری ارتباط با نوزاد مشکل خواهید داشت.","که تاسو سخت زیږون درلود، تاسو به د ماشوم سره په اړیکه کې ستونزه ولرئ.","While a traumatic birth can impact mood, bonding is a complex process. Many resources are available to support parent-infant attachment regardless of the delivery type.","در حالی که یک زایمان ترومازا می‌تواند بر خلق و خو تأثیر بگذارد، پیوند یک فرایند پیچیده است. منابع زیادی برای حمایت از وابستگی والد-نوزاد بدون توجه به نوع زایمان در دسترس است.","پداسې حال کې چې یو دردناک زیږون کولی شي په مزاج اغیزه وکړي، اړیکه یو پیچلی پروسه ده. ډیری سرچینې شتون لري چې د زیږون ډول په پام کې نیولو پرته د مور او ماشوم د تړاو ملاتړ کوي."],
+                    ["Once you feel the urge to push, you must push immediately.","هنگامی که احساس فشار برای هل دادن می‌کنید، باید فوراً هل دهید.","کله چې تاسو د فشار ورکولو لیوالتیا احساس کوئ، تاسو باید سمدستي فشار ورکړئ.","\"Laboring down\" or delaying the active pushing phase until the urge is overwhelming can save the mother energy and decrease the risk of tearing.","\"زایمان فعال به طرف پایین\" یا به تأخیر انداختن مرحله فعال فشار آوردن تا زمانی که احساس فشار زیاد شود، می‌تواند انرژی مادر را حفظ کند و خطر پارگی را کاهش دهد.","د \"زیږون ښکته کول\" یا د فعال فشار ورکولو مرحله ځنډول تر هغه چې لیوالتیا خورا ډیر وي، کولی کولی شي د مور انرژي خوندي کړي او د ټوټې کیدو خطر کم کړي."]
+                ],
+                chartData: null
+            }
+        };
+
+
+        // --- STATE AND CORE LOGIC ---
+
+        let appState = {
+            currentLanguage: 'EN',
+            currentCategory: 'MENSTRUAL', // Default category
+            currentIndex: 0,
+            isFactRevealed: false,
+        };
+
+        // Element references: Must be initialized inside window.onload
+        const $ = id => document.getElementById(id);
+        let elements = {}; 
+
+        // Static UI text translations
+        const UI_TEXT = {
+            "appTitle": { EN: "Women's Health Myth Buster", DR: "افسانه‌زدایی صحت زنان", PS: "د ښځو روغتیا افسانه ماتوونکی" },
+            "catLabel": { EN: "Category:", DR: "دسته:", PS: "کټګورۍ:" },
+            "langLabel": { EN: "Language:", DR: "زبان:", PS: "ژبه:" },
+            "mythStatus": { EN: "Myth in Focus", DR: "افسانه در تمرکز", PS: "افسانه په تمرکز کې" },
+            "factStatus": { EN: "BUSTED FACT", DR: "حقیقت شکسته", PS: "مات شوی حقیقت" },
+            "bustBtn": { EN: "Bust the Myth", DR: "افسانه را بشکنید", PS: "افسانه مات کړئ" },
+            "nextBtn": { EN: "Next Myth", DR: "افسانه بعدی", PS: "بله افسانه" }
+        };
+
+
+        // --- UI UPDATE FUNCTIONS ---
+
+        /**
+         * Updates the static and dynamic UI elements based on the current category and language.
+         */
+        function updateUI() {
+            const lang = appState.currentLanguage;
+            const categoryData = ALL_DATA[appState.currentCategory];
+
+            // 1. Update static UI text 
+            for (const key in UI_TEXT) {
+                const element = $(key);
+                if (element) {
+                    element.textContent = UI_TEXT[key][lang];
+                }
+            }
+            
+            // 2. Update the main titles 
+            elements.docTitle.textContent = UI_TEXT.appTitle[lang] + " - " + categoryData.title[lang];
+            elements.appTitle.textContent = UI_TEXT.appTitle[lang];
+            
+            // 3. Update Category Option Text
+            const catSelect = elements.catSelect;
+            for (let i = 0; i < catSelect.options.length; i++) {
+                const option = catSelect.options[i];
+                const categoryKey = option.value; 
+                if (CATEGORY_TRANSLATIONS[categoryKey]) {
+                    // Update the visible text of the option
+                    option.textContent = CATEGORY_TRANSLATIONS[categoryKey][lang];
+                }
+            }
+
+            // 4. Update text direction for RTL languages on dynamic elements
+            const rtlClasses = ['dari', 'pashto'];
+            const contentElements = [elements.mythText, elements.factText];
+            
+            contentElements.forEach(el => {
+                el.classList.remove(...rtlClasses); 
+                if (lang === 'DR') {
+                    el.classList.add('dari');
+                } else if (lang === 'PS') {
+                    el.classList.add('pashto');
+                }
+            });
+            
+            // 5. Update dynamic myth content
+            loadCurrentMyth(false);
+        }
+
+        /**
+         * Loads the myth and fact based on the current index and category.
+         * @param {boolean} advanceIndex If true, moves to the next myth sequentially (and loops).
+         */
+        function loadCurrentMyth(advanceIndex = true) {
+            const currentDataArray = ALL_DATA[appState.currentCategory].myths;
+            const lang = appState.currentLanguage;
+            
+            if (advanceIndex) {
+                appState.currentIndex = (appState.currentIndex + 1) % currentDataArray.length;
+            } else {
+                // Ensure index is valid for the new category, otherwise reset to 0
+                if (appState.currentIndex >= currentDataArray.length) {
+                     appState.currentIndex = 0;
+                }
+            }
+            
+            appState.isFactRevealed = false;
+
+            const mythRow = currentDataArray[appState.currentIndex];
+            
+            const mythColIndex = COLUMNS[`Myth_${lang}`];
+            const factColIndex = COLUMNS[`Fact_${lang}`];
+            
+            // Populate text
+            elements.mythText.textContent = mythRow[mythColIndex];
+            elements.factText.textContent = mythRow[factColIndex];
+
+            // Reset visibility
+            elements.factReveal.classList.add('hidden');
+            elements.bustBtn.classList.remove('hidden');
+            elements.nextBtn.classList.add('hidden');
+            elements.mythText.classList.remove('opacity-50');
+
+            // Update tracking status
+            elements.currentMythTracker.textContent = `(${appState.currentIndex + 1}/${currentDataArray.length})`;
+        }
+
+        /**
+         * Toggles between myth and fact display.
+         * @param {boolean} reveal If true, reveals the fact.
+         */
+        function toggleFact(reveal) {
+            if (reveal) {
+                appState.isFactRevealed = true;
+                elements.factReveal.classList.remove('hidden');
+                elements.bustBtn.classList.add('hidden');
+                elements.nextBtn.classList.remove('hidden');
+                elements.mythText.classList.add('opacity-50'); 
+            }
+        }
+
+        function loadNextMyth() {
+            // Call loadCurrentMyth with true to advance the index sequentially
+            loadCurrentMyth(true);
+        }
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            // Initialize element references only when the DOM is ready
+            elements = {
+                langSelect: $('language-select'),
+                catSelect: $('category-select'),
+                mythText: $('mythText'),
+                factReveal: $('factReveal'),
+                factText: $('factText'),
+                bustBtn: $('bustBtn'),
+                nextBtn: $('nextBtn'),
+                mythContainer: $('mythContainer'),
+                docTitle: $('docTitle'),
+                appTitle: $('appTitle'),
+                currentMythTracker: $('currentMythTracker'), 
+            };
+
+            // Set up event listener for language change
+            elements.langSelect.addEventListener('change', (e) => {
+                appState.currentLanguage = e.target.value;
+                updateUI();
+            });
+            
+            // Set up event listener for category change
+            elements.catSelect.addEventListener('change', (e) => {
+                appState.currentCategory = e.target.value;
+                appState.currentIndex = 0; // Reset index on category switch
+                updateUI();
+            });
+
+            // Make the core functions available globally for HTML onclick
+            window.toggleFact = toggleFact;
+            window.loadNextMyth = loadNextMyth;
+
+            // Initial load sequence
+            updateUI(); 
+        };
+    </script>
+</body>
+</html>
